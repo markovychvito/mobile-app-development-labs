@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:my_project/domain/models/device.dart';
 import 'package:my_project/domain/models/user.dart';
+import 'package:my_project/domain/services/telemetry_service.dart';
+import 'package:my_project/ui/screens/dashboard/rack_telemetry_panel.dart';
 import 'package:my_project/ui/theme/app_spacing.dart';
 import 'package:my_project/ui/widgets/device_card.dart';
 import 'package:my_project/ui/widgets/device_grid.dart';
@@ -18,6 +20,8 @@ class DashboardBody extends StatelessWidget {
   const DashboardBody({
     required this.user,
     required this.devices,
+    required this.telemetryService,
+    required this.isOnline,
     required this.onOpen,
     required this.onToggle,
     super.key,
@@ -25,6 +29,10 @@ class DashboardBody extends StatelessWidget {
 
   final User user;
   final List<Device> devices;
+  final ITelemetryService telemetryService;
+
+  /// Без мережі панель MQTT показує «Немає мережі» і не підключається.
+  final bool isOnline;
   final ValueChanged<Device> onOpen;
   final void Function(Device device, bool isOn) onToggle;
 
@@ -67,6 +75,7 @@ class DashboardBody extends StatelessWidget {
                 ),
               ],
             ),
+            RackTelemetryPanel(service: telemetryService, isOnline: isOnline),
             SectionTitle(
               title: 'Пристрої',
               trailing: Text('$onCount з ${devices.length} увімкнено'),

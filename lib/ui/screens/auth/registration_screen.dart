@@ -2,18 +2,25 @@ import 'package:material_ui/material_ui.dart';
 import 'package:my_project/app/app_routes.dart';
 import 'package:my_project/domain/exceptions/app_exception.dart';
 import 'package:my_project/domain/repositories/auth_repository.dart';
+import 'package:my_project/domain/services/network_monitor.dart';
 import 'package:my_project/domain/validation/validators.dart';
 import 'package:my_project/ui/theme/app_spacing.dart';
 import 'package:my_project/ui/widgets/app_text_field.dart';
 import 'package:my_project/ui/widgets/auth_layout.dart';
 import 'package:my_project/ui/widgets/error_banner.dart';
 import 'package:my_project/ui/widgets/link_prompt.dart';
+import 'package:my_project/ui/widgets/network_guard.dart';
 import 'package:my_project/ui/widgets/primary_button.dart';
 
 class RegistrationScreen extends StatefulWidget {
-  const RegistrationScreen({required this.authRepository, super.key});
+  const RegistrationScreen({
+    required this.authRepository,
+    required this.networkMonitor,
+    super.key,
+  });
 
   final IAuthRepository authRepository;
+  final INetworkMonitor networkMonitor;
 
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
@@ -31,6 +38,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    // Без мережі запит не надсилаємо — лише пояснюємо причину.
+    final isOnline = await ensureOnline(context, widget.networkMonitor);
+    if (!isOnline || !mounted) return;
 
     setState(() {
       _isLoading = true;

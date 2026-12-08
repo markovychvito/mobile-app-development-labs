@@ -18,16 +18,24 @@ abstract final class AppRoutes {
   static Map<String, WidgetBuilder> build(AppDependencies deps) {
     return {
       startup: (_) => StartupScreen(authRepository: deps.authRepository),
-      login: (_) => LoginScreen(authRepository: deps.authRepository),
-      registration: (_) =>
-          RegistrationScreen(authRepository: deps.authRepository),
+      login: (_) => LoginScreen(
+        authRepository: deps.authRepository,
+        networkMonitor: deps.networkMonitor,
+      ),
+      registration: (_) => RegistrationScreen(
+        authRepository: deps.authRepository,
+        networkMonitor: deps.networkMonitor,
+      ),
       dashboard: (_) => DashboardScreen(
         authRepository: deps.authRepository,
         deviceRepository: deps.deviceRepository,
+        networkMonitor: deps.networkMonitor,
+        telemetryService: deps.telemetryService,
       ),
       profile: (_) => ProfileScreen(
         authRepository: deps.authRepository,
         deviceRepository: deps.deviceRepository,
+        networkMonitor: deps.networkMonitor,
       ),
     };
   }

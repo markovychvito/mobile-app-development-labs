@@ -8,4 +8,6 @@ abstract final class AppColors {
   static const Color textMuted = Color(0xFF6B7A78);
   static const Color offline = Color(0xFF9E9E9E);
   static const Color danger = Color(0xFFC62828);
+  static const Color online = Color(0xFF2E7D32);
+  static const Color warning = Color(0xFFEF6C00);
 }
