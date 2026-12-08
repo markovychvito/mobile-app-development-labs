@@ -6,23 +6,30 @@ import 'package:my_project/domain/models/device_list.dart';
 import 'package:my_project/domain/models/user.dart';
 import 'package:my_project/domain/repositories/auth_repository.dart';
 import 'package:my_project/domain/repositories/device_repository.dart';
+import 'package:my_project/domain/services/network_monitor.dart';
+import 'package:my_project/domain/services/telemetry_service.dart';
 import 'package:my_project/ui/screens/dashboard/dashboard_app_bar.dart';
 import 'package:my_project/ui/screens/dashboard/dashboard_body.dart';
+import 'package:my_project/ui/screens/dashboard/device_actions.dart';
 import 'package:my_project/ui/screens/dashboard/device_form_result.dart';
 import 'package:my_project/ui/screens/dashboard/device_form_sheet.dart';
-import 'package:my_project/ui/widgets/confirm_dialog.dart';
 import 'package:my_project/ui/widgets/loading_view.dart';
+import 'package:my_project/ui/widgets/offline_aware_body.dart';
 import 'package:my_project/ui/widgets/snackbar_extension.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({
     required this.authRepository,
     required this.deviceRepository,
+    required this.networkMonitor,
+    required this.telemetryService,
     super.key,
   });
 
   final IAuthRepository authRepository;
   final IDeviceRepository deviceRepository;
+  final INetworkMonitor networkMonitor;
+  final ITelemetryService telemetryService;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -100,32 +107,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _openDevice(Device device) async {
-    final result = await showDeviceFormSheet(context, initial: device);
+    final result = await showDeviceActions(context, device);
     if (!mounted) return;
     switch (result) {
-      case DeviceFormSaved(:final name, :final location, :final type):
-        await _saveDevice(
-          device.copyWith(name: name, location: location, type: type),
-        );
+      case final DeviceFormSaved saved:
+        await _saveDevice(saved.applyTo(device));
       case DeviceFormDeleted():
-        await _deleteDevice(device);
+        await _mutate(
+          (owner) => _repository.delete(owner, device.id),
+          (_) => _devices.without(device.id),
+        );
       case null:
         return;
     }
-  }
-
-  Future<void> _deleteDevice(Device device) async {
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Видалити пристрій?',
-      message: '«${device.name}» буде видалено без можливості відновлення.',
-      confirmLabel: 'Видалити',
-    );
-    if (!confirmed) return;
-    await _mutate(
-      (owner) => _repository.delete(owner, device.id),
-      (_) => _devices.without(device.id),
-    );
   }
 
   Future<void> _openProfile() async {
@@ -147,15 +141,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Додати пристрій'),
       ),
-      body: _isLoading || user == null
-          ? const LoadingView()
-          : DashboardBody(
-              user: user,
-              devices: _devices,
-              onOpen: _openDevice,
-              onToggle: (device, isOn) =>
-                  _saveDevice(device.copyWith(isOn: isOn)),
-            ),
+      body: OfflineAwareBody(
+        monitor: widget.networkMonitor,
+        builder: (context, isOnline) => _isLoading || user == null
+            ? const LoadingView()
+            : DashboardBody(
+                user: user,
+                devices: _devices,
+                telemetryService: widget.telemetryService,
+                isOnline: isOnline,
+                onOpen: _openDevice,
+                onToggle: (device, isOn) =>
+                    _saveDevice(device.copyWith(isOn: isOn)),
+              ),
+      ),
     );
   }
 }

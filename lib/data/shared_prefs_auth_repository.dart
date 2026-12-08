@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:my_project/data/password_hasher.dart';
+import 'package:my_project/data/session/session.dart';
+import 'package:my_project/data/session/session_storage.dart';
 import 'package:my_project/data/simulated_latency.dart';
 import 'package:my_project/data/user_record.dart';
 import 'package:my_project/domain/exceptions/app_exception.dart';
@@ -11,21 +13,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// [IAuthRepository] поверх SharedPreferences.
 ///
-/// Користувачі зберігаються JSON-списком під ключем [_usersKey],
-/// пошта поточної сесії — під [_sessionKey]. Завдяки сесії після
-/// перезапуску застосунку користувач лишається залогіненим.
+/// Користувачі (з хешами паролів) зберігаються JSON-списком під ключем
+/// [_usersKey]. Сесія — окремо, у [sessionStorage] (захищене сховище):
+/// завдяки їй після перезапуску спрацьовує автологін.
 class SharedPrefsAuthRepository implements IAuthRepository {
   SharedPrefsAuthRepository(
     this._prefs, {
+    required this.sessionStorage,
     this.latency = const Duration(milliseconds: 400),
     this.hasher = const PasswordHasher(),
   });
 
   static const String _usersKey = 'auth.users';
-  static const String _sessionKey = 'auth.session_email';
   static const String _invalidCredentials = 'Невірна пошта або пароль';
 
   final SharedPreferences _prefs;
+  final ISessionStorage sessionStorage;
   final PasswordHasher hasher;
 
   /// Імітує затримку мережі, щоб UI вже зараз коректно показував
@@ -61,7 +64,7 @@ class SharedPrefsAuthRepository implements IAuthRepository {
       createdAt: DateTime.now(),
     );
     await _writeUsers([...users, record]);
-    await _prefs.setString(_sessionKey, normalizedEmail);
+    await sessionStorage.write(Session.create(normalizedEmail));
     return record.toDomain();
   }
 
@@ -75,15 +78,21 @@ class SharedPrefsAuthRepository implements IAuthRepository {
         hasher.hash(password, record.salt) != record.passwordHash) {
       throw const AuthException(_invalidCredentials);
     }
-    await _prefs.setString(_sessionKey, record.email);
+    await sessionStorage.write(Session.create(record.email));
     return record.toDomain();
   }
 
   @override
   Future<User?> currentUser() async {
-    final email = _prefs.getString(_sessionKey);
-    if (email == null) return null;
-    return _find(_readUsers(), email)?.toDomain();
+    final session = await sessionStorage.read();
+    if (session == null) return null;
+    final record = _find(_readUsers(), session.email);
+    // Прострочена сесія або видалений користувач — сесію закриваємо.
+    if (record == null || session.isExpired()) {
+      await sessionStorage.clear();
+      return null;
+    }
+    return record.toDomain();
   }
 
   @override
@@ -92,7 +101,7 @@ class SharedPrefsAuthRepository implements IAuthRepository {
     final error = Validators.name(name);
     if (error != null) throw AuthException(error);
 
-    final email = _prefs.getString(_sessionKey);
+    final email = (await sessionStorage.read())?.email;
     final users = _readUsers();
     final current = email == null ? null : _find(users, email);
     if (current == null) throw const AuthException('Сесія завершилась');
@@ -106,7 +115,7 @@ class SharedPrefsAuthRepository implements IAuthRepository {
   }
 
   @override
-  Future<void> logout() => _prefs.remove(_sessionKey);
+  Future<void> logout() => sessionStorage.clear();
 
   String _normalize(String email) => email.trim().toLowerCase();
 

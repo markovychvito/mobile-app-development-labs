@@ -7,6 +7,7 @@ import 'package:my_project/ui/screens/dashboard/dashboard_screen.dart';
 import 'package:my_project/ui/screens/profile/profile_screen.dart';
 import 'package:my_project/ui/theme/app_theme.dart';
 
+import '../fakes/fake_network_monitor.dart';
 import 'test_harness.dart';
 
 /// iPhone SE (1st gen), iPhone 8, планшет.
@@ -17,16 +18,31 @@ const Map<String, Size> screenSizes = {
 };
 
 final Map<String, Widget Function(AppDependencies)> screens = {
-  'Login': (deps) => LoginScreen(authRepository: deps.authRepository),
-  'Registration': (deps) =>
-      RegistrationScreen(authRepository: deps.authRepository),
+  'Login': (deps) => LoginScreen(
+    authRepository: deps.authRepository,
+    networkMonitor: deps.networkMonitor,
+  ),
+  'Registration': (deps) => RegistrationScreen(
+    authRepository: deps.authRepository,
+    networkMonitor: deps.networkMonitor,
+  ),
   'Dashboard': (deps) => DashboardScreen(
     authRepository: deps.authRepository,
     deviceRepository: deps.deviceRepository,
+    networkMonitor: deps.networkMonitor,
+    telemetryService: deps.telemetryService,
+  ),
+  // Офлайн-режим: перевіряємо, що червона плашка теж не ламає розмітку.
+  'Dashboard offline': (deps) => DashboardScreen(
+    authRepository: deps.authRepository,
+    deviceRepository: deps.deviceRepository,
+    networkMonitor: FakeNetworkMonitor(isOnline: false),
+    telemetryService: deps.telemetryService,
   ),
   'Profile': (deps) => ProfileScreen(
     authRepository: deps.authRepository,
     deviceRepository: deps.deviceRepository,
+    networkMonitor: deps.networkMonitor,
   ),
 };
 

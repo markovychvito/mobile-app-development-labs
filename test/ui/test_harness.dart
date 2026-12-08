@@ -7,20 +7,40 @@ import 'package:my_project/data/shared_prefs_device_repository.dart';
 import 'package:my_project/domain/models/device.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../fakes/fake_network_monitor.dart';
+import '../fakes/fake_telemetry_service.dart';
+import '../fakes/in_memory_session_storage.dart';
+
 const String testEmail = 'andrii@homelab.ua';
 const String testPassword = 'smart123';
 
-/// Справжні репозиторії поверх in-memory SharedPreferences, без затримки.
-/// [resetStorage] = false імітує перезапуск: сховище лишається тим самим.
-Future<AppDependencies> createDependencies({bool resetStorage = true}) async {
-  if (resetStorage) SharedPreferences.setMockInitialValues({});
+InMemorySessionStorage _sessions = InMemorySessionStorage();
+
+/// Справжні репозиторії поверх in-memory сховищ, без затримки.
+/// [resetStorage] = false імітує перезапуск: сховища лишаються тими самими.
+/// Мережу й MQTT підміняють фейки, якими керує тест.
+Future<AppDependencies> createDependencies({
+  bool resetStorage = true,
+  FakeNetworkMonitor? network,
+  FakeTelemetryService? telemetry,
+}) async {
+  if (resetStorage) {
+    SharedPreferences.setMockInitialValues({});
+    _sessions = InMemorySessionStorage();
+  }
   final prefs = await SharedPreferences.getInstance();
   return AppDependencies(
-    authRepository: SharedPrefsAuthRepository(prefs, latency: Duration.zero),
+    authRepository: SharedPrefsAuthRepository(
+      prefs,
+      sessionStorage: _sessions,
+      latency: Duration.zero,
+    ),
     deviceRepository: SharedPrefsDeviceRepository(
       prefs,
       latency: Duration.zero,
     ),
+    networkMonitor: network ?? FakeNetworkMonitor(),
+    telemetryService: telemetry ?? FakeTelemetryService(),
   );
 }
 

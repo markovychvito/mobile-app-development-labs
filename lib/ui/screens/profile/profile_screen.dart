@@ -4,21 +4,25 @@ import 'package:my_project/domain/exceptions/app_exception.dart';
 import 'package:my_project/domain/models/user.dart';
 import 'package:my_project/domain/repositories/auth_repository.dart';
 import 'package:my_project/domain/repositories/device_repository.dart';
+import 'package:my_project/domain/services/network_monitor.dart';
 import 'package:my_project/ui/screens/profile/edit_name_dialog.dart';
 import 'package:my_project/ui/screens/profile/profile_body.dart';
 import 'package:my_project/ui/widgets/confirm_dialog.dart';
 import 'package:my_project/ui/widgets/loading_view.dart';
+import 'package:my_project/ui/widgets/offline_aware_body.dart';
 import 'package:my_project/ui/widgets/snackbar_extension.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     required this.authRepository,
     required this.deviceRepository,
+    required this.networkMonitor,
     super.key,
   });
 
   final IAuthRepository authRepository;
   final IDeviceRepository deviceRepository;
+  final INetworkMonitor networkMonitor;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -86,14 +90,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = _user;
     return Scaffold(
       appBar: AppBar(title: const Text('Профіль')),
-      body: user == null
-          ? const LoadingView()
-          : ProfileBody(
-              user: user,
-              deviceCount: _deviceCount,
-              onEditName: _editName,
-              onLogout: _logout,
-            ),
+      body: OfflineAwareBody(
+        monitor: widget.networkMonitor,
+        builder: (context, _) => user == null
+            ? const LoadingView()
+            : ProfileBody(
+                user: user,
+                deviceCount: _deviceCount,
+                onEditName: _editName,
+                onLogout: _logout,
+              ),
+      ),
     );
   }
 }

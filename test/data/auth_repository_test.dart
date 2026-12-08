@@ -1,11 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_project/data/session/session.dart';
 import 'package:my_project/data/shared_prefs_auth_repository.dart';
 import 'package:my_project/domain/exceptions/app_exception.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../fakes/in_memory_session_storage.dart';
+
 void main() {
   late SharedPreferences prefs;
   late SharedPrefsAuthRepository repository;
+  late InMemorySessionStorage sessions;
+
+  SharedPrefsAuthRepository createRepository() {
+    return SharedPrefsAuthRepository(
+      prefs,
+      sessionStorage: sessions,
+      latency: Duration.zero,
+    );
+  }
 
   Future<void> registerAndrii() {
     return repository.register(
@@ -18,7 +30,8 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
-    repository = SharedPrefsAuthRepository(prefs, latency: Duration.zero);
+    sessions = InMemorySessionStorage();
+    repository = createRepository();
   });
 
   test('register creates a user and opens a session', () async {
@@ -88,7 +101,7 @@ void main() {
 
   test('session survives an app restart (new repository instance)', () async {
     await registerAndrii();
-    final restarted = SharedPrefsAuthRepository(prefs, latency: Duration.zero);
+    final restarted = createRepository();
     expect((await restarted.currentUser())?.email, 'andrii@homelab.ua');
   });
 
@@ -104,5 +117,31 @@ void main() {
     expect(updated.name, 'Андрій Коваль');
     expect((await repository.currentUser())?.name, 'Андрій Коваль');
     expect(() => repository.updateName('R2D2'), throwsA(isA<AuthException>()));
+  });
+
+  test('session token lives in session storage, not in prefs', () async {
+    await registerAndrii();
+    final session = sessions.session;
+    expect(session?.email, 'andrii@homelab.ua');
+    expect(session?.token, hasLength(greaterThanOrEqualTo(40)));
+    expect(prefs.getKeys().where((key) => key.contains('session')), isEmpty);
+  });
+
+  test('every login issues a new token', () async {
+    await registerAndrii();
+    final first = sessions.session?.token;
+    await repository.logout();
+    await repository.login(email: 'andrii@homelab.ua', password: 'smart123');
+    expect(sessions.session?.token, isNot(first));
+  });
+
+  test('expired session is closed on startup', () async {
+    await registerAndrii();
+    final old = DateTime.now().subtract(
+      Session.lifetime + const Duration(days: 1),
+    );
+    sessions.session = Session.create('andrii@homelab.ua', now: old);
+    expect(await repository.currentUser(), isNull);
+    expect(sessions.session, isNull);
   });
 }
