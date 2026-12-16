@@ -11,6 +11,7 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    - server/**
   language:
     strict-casts: true
     strict-inference: true

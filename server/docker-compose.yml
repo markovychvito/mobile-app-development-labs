@@ -1,0 +1,14 @@
+# Запуск на Raspberry Pi (або будь-якій машині з Docker):
+#   1. Скопіюй .env.example у .env і впиши власний JWT_SECRET
+#   2. docker compose up -d --build
+services:
+  api:
+    build: .
+    container_name: homelab-api
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    env_file: .env
+    volumes:
+      # База живе на хості: переживає перезбирання контейнера.
+      - ./data:/data
