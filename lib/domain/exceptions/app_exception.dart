@@ -29,3 +29,14 @@ class ApiException extends AppException {
 
   bool get isServerError => statusCode >= 500;
 }
+
+/// Ліхтарик недоступний: не та платформа, немає спалаху, камера зайнята.
+class FlashlightUnavailableException extends AppException {
+  const FlashlightUnavailableException(
+    super.message, {
+    required this.isUnsupportedPlatform,
+  });
+
+  /// `true` — iOS, Web чи ПК, де нативної реалізації немає взагалі.
+  final bool isUnsupportedPlatform;
+}

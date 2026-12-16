@@ -45,6 +45,12 @@ dependencies:
   get_it: ^9.3.0
   equatable: ^3.0.0
 
+  # ЛР7: власний нативний плагін, підключений з окремого Git-репозиторію.
+  homelab_flashlight:
+    git:
+      url: https://github.com/markovychvito/homelab_flashlight.git
+      ref: v1.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

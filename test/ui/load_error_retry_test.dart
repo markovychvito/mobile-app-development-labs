@@ -47,6 +47,7 @@ void main() {
       deviceRepository: FlakyDeviceRepository(base.deviceRepository),
       networkMonitor: base.networkMonitor,
       telemetryService: base.telemetryService,
+      flashlight: base.flashlight,
     );
 
     await pumpApp(tester, deps);

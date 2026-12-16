@@ -333,6 +333,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.0"
+  homelab_flashlight:
+    dependency: "direct main"
+    description:
+      path: "."
+      ref: "v1.0.0"
+      resolved-ref: "49432ad8cdef177ef5115101b4a150f341b8b4a6"
+      url: "https://github.com/markovychvito/homelab_flashlight.git"
+    source: git
+    version: "1.0.0"
   hooks:
     dependency: transitive
     description:

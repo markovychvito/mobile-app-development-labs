@@ -8,6 +8,7 @@ import 'package:my_project/data/shared_prefs_device_repository.dart';
 import 'package:my_project/domain/models/device.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../fakes/fake_flashlight.dart';
 import '../fakes/fake_network_monitor.dart';
 import '../fakes/fake_telemetry_service.dart';
 import '../fakes/in_memory_session_storage.dart';
@@ -24,6 +25,7 @@ Future<AppDependencies> createDependencies({
   bool resetStorage = true,
   FakeNetworkMonitor? network,
   FakeTelemetryService? telemetry,
+  FakeFlashlight? flashlight,
 }) async {
   if (resetStorage) {
     SharedPreferences.setMockInitialValues({});
@@ -42,6 +44,7 @@ Future<AppDependencies> createDependencies({
     ),
     networkMonitor: network ?? FakeNetworkMonitor(),
     telemetryService: telemetry ?? FakeTelemetryService(),
+    flashlight: flashlight ?? FakeFlashlight(),
   );
 }
 

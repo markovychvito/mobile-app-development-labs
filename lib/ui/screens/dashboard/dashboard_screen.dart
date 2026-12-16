@@ -4,6 +4,7 @@ import 'package:my_project/app/app_routes.dart';
 import 'package:my_project/app/service_locator.dart';
 import 'package:my_project/logic/dashboard/dashboard_cubit.dart';
 import 'package:my_project/logic/dashboard/dashboard_state.dart';
+import 'package:my_project/logic/flashlight/flashlight_cubit.dart';
 import 'package:my_project/logic/network/network_cubit.dart';
 import 'package:my_project/logic/telemetry/telemetry_cubit.dart';
 import 'package:my_project/ui/screens/dashboard/dashboard_app_bar.dart';
@@ -26,6 +27,7 @@ class DashboardScreen extends StatelessWidget {
         BlocProvider(create: (_) => sl<DashboardCubit>()..load()),
         BlocProvider(create: (_) => sl<NetworkCubit>()),
         BlocProvider(create: (_) => sl<TelemetryCubit>()),
+        BlocProvider(create: (_) => sl<FlashlightCubit>()),
       ],
       child: const _DashboardView(),
     );

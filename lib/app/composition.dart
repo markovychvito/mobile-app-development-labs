@@ -2,6 +2,7 @@ import 'package:my_project/app/api_config.dart';
 import 'package:my_project/app/app_dependencies.dart';
 import 'package:my_project/data/cache/device_cache.dart';
 import 'package:my_project/data/cache/user_cache.dart';
+import 'package:my_project/data/flashlight/plugin_flashlight.dart';
 import 'package:my_project/data/mqtt/mqtt_telemetry_service.dart';
 import 'package:my_project/data/network/connectivity_network_monitor.dart';
 import 'package:my_project/data/offline_first_device_repository.dart';
@@ -31,6 +32,7 @@ AppDependencies buildDependencies(SharedPreferences prefs) {
       deviceRepository: SharedPrefsDeviceRepository(prefs),
       networkMonitor: ConnectivityNetworkMonitor(),
       telemetryService: MqttTelemetryService(),
+      flashlight: const PluginFlashlight(),
     );
   }
 
@@ -50,5 +52,6 @@ AppDependencies buildDependencies(SharedPreferences prefs) {
     ),
     networkMonitor: ConnectivityNetworkMonitor(),
     telemetryService: MqttTelemetryService(),
+    flashlight: const PluginFlashlight(),
   );
 }
